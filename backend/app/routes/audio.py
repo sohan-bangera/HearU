@@ -17,30 +17,29 @@ async def upload_audio_route(
     db: Session = Depends(get_session)
 ):
     audio_bytes = await audio.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Audio file is empty")
+
+    # Moderate the bytes before permanently storing them anywhere in HearU.
+    is_appropriate = await check_audio(audio_bytes)
+    if not is_appropriate:
+        return {
+            "status": "flagged",
+            "message": "This audio could not be approved.",
+        }
+
     filename = f"{uuid.uuid4()}.webm"
     audio_url = upload_audio(audio_bytes, filename)
     new_audio = Audio(
         category=category,
         audio_url=audio_url,
         duration=0,
-        is_approved=False
+        is_approved=True,
     )
     db.add(new_audio)
     db.commit()
-    db.refresh(new_audio)
 
-    is_appropriate = await check_audio(audio_url)
-
-    if is_appropriate:
-        new_audio.is_approved = True
-        db.add(new_audio)
-        db.commit()
-        return {"status": "approved", "message": "Your voice has been heard!"}
-    else:
-        new_audio.is_flagged = True
-        db.add(new_audio)
-        db.commit()
-        return {"status": "flagged", "message": "This audio contains inappropriate content."}
+    return {"status": "approved", "message": "Your voice has been heard!"}
     
 @router.get("/random")
 def get_random_audio(
