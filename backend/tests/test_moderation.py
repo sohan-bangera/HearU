@@ -12,6 +12,7 @@ class ModerationTests(IsolatedAsyncioTestCase):
         # Restrict attributes to the installed SDK's public Transcript API.
         self.transcript = Mock(spec_set=aai.Transcript)
         self.transcript.status = aai.TranscriptStatus.completed
+        self.transcript.text = "I took a walk this morning."
         self.transcript.content_safety = SimpleNamespace(status="success", results=[])
         transcribe = patch("app.moderation._transcribe_audio", return_value=self.transcript)
         self.transcribe = transcribe.start()
