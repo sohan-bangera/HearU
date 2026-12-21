@@ -1,5 +1,6 @@
 import reflex as rx
 import uuid
+import httpx
 from hearu import api
 
 CATEGORIES = ["Confession", "Rant", "Story", "Advice", "Random"]
@@ -11,6 +12,8 @@ class State(rx.State):
 
     # --- Home Page ---
     total_voices: int = 0
+    count: str = "…"
+    _skipped: dict[str, list[str]] = {}
 
     # --- Record Page ---
     record_step: str = "category"
@@ -31,8 +34,16 @@ class State(rx.State):
             self.session_token = str(uuid.uuid4())
 
     async def load_stats(self):
-        data = await api.get_stats()
+        try:
+            data = await api.get_stats(self.router.session.client_ip)
+        except httpx.HTTPError:
+            self.count = "—"
+            return
         self.total_voices = data.get("total_voices", 0)
+        self.count = f"{self.total_voices:02d}"
+
+    def choose_record(self, category: str):
+        self.selected_category = category
 
     def select_record_category(self, category: str):
         self.selected_category = category
@@ -52,14 +63,14 @@ class State(rx.State):
     async def handle_submit_click(self):
         """Gets audio data from JS then submits."""
         return rx.call_script(
-            "window._audioBase64 || ''",
+            "window.hearuConsentChecked?.() ? (window.hearuTake?.() || '') : ''",
             callback=State.submit_audio
         )
 
     async def submit_audio(self, audio_data: str):
         import base64
 
-        if not audio_data:
+        if self.record_step != "review" or not audio_data:
             print("No audio data received")
             return
 
@@ -68,24 +79,28 @@ class State(rx.State):
 
         audio_bytes = base64.b64decode(audio_data)
 
-        result = await api.upload_audio(
-            audio_bytes,
-            self.selected_category,
-            self.session_token
-        )
-
-        if result.get("status") == "approved":
-            self.record_step = "done"
-        else:
-            self.record_step = "flagged"
-
-        self.audio_data = ""
+        try:
+            result = await api.upload_audio(
+                audio_bytes, self.selected_category, self.session_token,
+                self.router.session.client_ip,
+            )
+            self.record_step = {"approved": "done", "flagged": "flagged"}.get(
+                result.get("status"), "error"
+            )
+        except httpx.HTTPError:
+            self.record_step = "error"
 
     async def fetch_random_audio(self):
-        data = await api.get_random_audio(
-            self.listen_category,
-            self.session_token
-        )
+        try:
+            data = await api.get_random_audio(
+                self.listen_category,
+                self.session_token,
+                self._skipped.get(self.listen_category),
+                self.router.session.client_ip,
+            )
+        except httpx.HTTPError:
+            self.listen_step = "error"
+            return
         if data is None:
             self.listen_step = "empty"
         else:
@@ -95,7 +110,25 @@ class State(rx.State):
             self.listen_step = "listening"
 
     async def mark_and_next(self):
-        await api.mark_heard(self.current_audio_id, self.session_token)
+        if self.listen_step != "listening":
+            return
+        self.listen_step = "loading"
+        yield
+        try:
+            await api.mark_heard(
+                self.current_audio_id, self.session_token, self.router.session.client_ip
+            )
+        except httpx.HTTPError:
+            self.listen_step = "error"
+            return
+        await self.fetch_random_audio()
+
+    async def skip(self):
+        if self.listen_step != "listening":
+            return
+        self._skipped.setdefault(self.listen_category, []).append(self.current_audio_id)
+        self.listen_step = "loading"
+        yield
         await self.fetch_random_audio()
 
     def reset_record(self):
