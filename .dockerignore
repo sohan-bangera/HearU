@@ -1,0 +1,10 @@
+.git
+.env
+.venv
+**/.venv
+**/__pycache__
+**/*.py[cod]
+frontend/.web
+frontend/reflex.lock
+*.zip
+backend/test_audio.webm
