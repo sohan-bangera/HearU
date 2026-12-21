@@ -1,2 +1,4 @@
 
 reflex==0.9.5.post2
+httpx==0.28.1
+python-dotenv==1.2.2
