@@ -1,0 +1,5 @@
+{$APP_DOMAIN} {
+	@reflex_backend path /_event* /_upload* /_health* /_reflex/* /ping*
+	reverse_proxy @reflex_backend web:8001
+	reverse_proxy web:3000
+}

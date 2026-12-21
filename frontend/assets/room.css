@@ -1,0 +1,83 @@
+.room {
+  --signal:#e9b5a1; --soft:#a5a09a; --line:#f5f1eb29;
+  color:#f5f1eb; font:16px/1.5 Inter,system-ui,sans-serif;
+  min-height:100svh; position:relative; isolation:isolate;
+  display:flex; flex-direction:column; padding:clamp(18px,5vw,68px);
+  background:radial-gradient(circle at 72% 0%,#3b2526,transparent 36%),
+    linear-gradient(135deg,#12110f,#1a1715 52%,#24251d);
+  background-size:140% 140%; animation:drift 18s ease-in-out infinite alternate;
+}
+.room.listen {--signal:#b8c7b0}
+.sky {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.sky i,.sky b {position:absolute;background:#fff4df;border-radius:100%;box-shadow:0 0 7px #ffdaba}
+.sky i {width:2px;height:2px;animation:blink infinite alternate}
+.sky i:nth-child(odd){width:1px;height:1px}
+.sky b {width:115px;height:2px;opacity:0;background:linear-gradient(90deg,transparent,#fff4df);transform-origin:right}
+.sky:before {content:"";position:absolute;inset:12% -12% -10% 24%;
+  background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--signal) 13%,transparent),transparent);
+  animation:floatGlow 10s infinite alternate}
+.room header,.room section {width:min(100%,1180px);margin-inline:auto}
+.room header,.choices>div,.room section>div:not(.choices) {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.room header,.choices>div {justify-content:space-between;color:var(--soft);font-size:14px}
+.room header a {color:#f5f1eb;letter-spacing:.12em;font-weight:750;padding-block:12px}
+.room section {margin-block:auto;padding-block:40px;display:grid;gap:24px;animation:rise .55s both}
+.room h1 {font:400 clamp(42px,6vw,82px)/1.04 Georgia,serif;letter-spacing:-.045em;text-wrap:balance}
+.room small {color:#d8c7a7;text-transform:uppercase;letter-spacing:.18em;font-size:11px}
+.room p,.room footer,.tile em {color:var(--soft);max-width:42ch;line-height:1.65}
+.room button {min-height:48px;border:1px solid var(--line);border-radius:50px;padding:10px 22px;
+  font-size:15px;cursor:pointer;transition:background .22s,transform .22s,border-color .22s}
+.room button.primary {background:var(--signal);color:#2b1d1b;font-weight:650}
+.room button:disabled {opacity:.55;cursor:default}
+.room button:enabled:hover,.room button:focus-visible {transform:translateY(-2px);border-color:var(--signal)}
+.room :focus-visible {outline:2px solid #f5f1eb;outline-offset:4px}
+.home h1 {font-size:clamp(39px,8.6vw,110px);animation:rise .7s both}
+.home p {animation:rise .7s .12s both}
+.home section>div {animation:rise .7s .24s both}
+.home footer {border-top:1px solid var(--line);margin-top:5vh;padding-top:16px;font-size:14px}
+.home footer b,.room output {font:32px Georgia,serif;color:#f5f1eb;margin-right:6px}
+.room .split {grid-template-columns:1fr 1fr;align-items:center;gap:7vw}
+.split h1 {margin-top:14px}
+.choices {display:grid;gap:10px}
+.room .tile {display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;
+  background:#ffffff06;border-radius:15px;color:var(--signal);font-size:12px}
+.tile span {color:#f5f1eb;font-size:17px}
+.tile em {display:block;font:13px/1.6 system-ui}
+.room .tile[aria-pressed=true] {border-color:var(--signal);background:color-mix(in srgb,var(--signal) 10%,transparent)}
+.choices>div {margin-top:12px}
+.room .center {justify-items:center;text-align:center;max-width:800px}
+.center>div {justify-content:center}
+.consent {display:flex;align-items:center;gap:8px;color:var(--soft);font-size:13px}
+.consent input {width:18px;height:18px;accent-color:var(--signal)}
+.consent a,.legal-content a,.home footer a {color:var(--signal);text-underline-offset:3px}
+.legal-content {max-width:780px}
+.legal-content h1 {font-size:clamp(38px,6vw,72px)}
+.legal-section {border-top:1px solid var(--line);padding-top:16px}
+.legal-section h2 {font:400 25px Georgia,serif;color:#f5f1eb}
+.legal-section p {max-width:70ch}
+.room .studio {gap:14px}
+.studio h1 {font-size:clamp(34px,5vw,60px)}
+.room #orb {width:155px;height:155px;margin:26px auto;color:#2b1d1b;font-weight:bold;
+  background:radial-gradient(circle at 42% 32%,#f3c6b8,#c47f7b 62%,#704448);
+  box-shadow:0 0 0 14px #ffffff0d,0 0 80px color-mix(in srgb,var(--signal) 35%,transparent);
+  border-radius:50%;animation:breathe 3.5s ease-in-out infinite alternate}
+.listen #orb {background:radial-gradient(circle at 42% 32%,#ebefd8,#a6bda1 62%,#516553)}
+.studio.active #orb {animation-duration:.95s}
+#wave {height:40px;gap:3px;flex-wrap:nowrap}
+#wave i {width:3px;border-radius:4px;height:var(--level,6px);background:var(--signal)}
+.active:not(.live) #wave i {animation:blink .6s infinite alternate}
+#player {width:min(100%,400px);color-scheme:dark}
+.record .studio:not(.ready) :is(#player,#review),#notice:empty {display:none}
+@keyframes drift {to{background-position:90% 90%}}
+@keyframes blink {from{opacity:.24;transform:scaleY(.45)}to{opacity:1}}
+@keyframes floatGlow {to{transform:translate(-5%,5%)}}
+@keyframes rise {from{opacity:0;transform:translateY(12px)}}
+@keyframes breathe {to{box-shadow:0 0 0 23px #ffffff09,0 0 96px color-mix(in srgb,var(--signal) 50%,transparent)}}
+@media(max-width:800px){
+  .room .split {grid-template-columns:1fr;max-width:530px}
+  .room button {padding-inline:15px}
+  .room header,.choices>div {font-size:12px}
+  .room section {padding-block:26px}
+}
+@media(prefers-reduced-motion:reduce){
+  .room,.room *,.sky:before {animation:none!important;transition:none!important;transform:none!important}
+}

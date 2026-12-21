@@ -1,4 +1,5 @@
 from sqlmodel import SQLModel, Field
+from pydantic import Field as PydanticField
 from typing import Optional
 from datetime import datetime, timezone
 import uuid
@@ -19,5 +20,5 @@ class HeardAudio(SQLModel, table=True):
     heard_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class MarkHeardRequest(SQLModel):
-    audio_id: str
-    session_token: str
+    audio_id: str = PydanticField(min_length=1, max_length=64)
+    session_token: str = PydanticField(min_length=20, max_length=128)
