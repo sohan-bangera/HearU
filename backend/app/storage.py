@@ -4,7 +4,11 @@ import os
 from urllib.parse import unquote, urljoin, urlparse
 
 from dotenv import load_dotenv
+from sqlalchemy import column, table, tuple_
+from sqlmodel import Session, select
 from supabase import create_client
+
+from app.models import Audio
 
 load_dotenv()
 
@@ -46,6 +50,23 @@ def legacy_public_key(audio_ref: str) -> str | None:
     if marker not in parsed.path:
         return None
     return unquote(parsed.path.split(marker, 1)[1])
+
+
+def available_audio(db: Session, candidates: list[Audio]) -> list[Audio]:
+    """Match approved candidates against Supabase metadata without fetching audio."""
+    def storage_key(ref: str) -> tuple[str, str]:
+        legacy = legacy_public_key(ref)
+        return (LEGACY_BUCKET, legacy) if legacy else (BUCKET, ref)
+
+    objects = table("objects", column("bucket_id"), column("name"), schema="storage")
+    keys = {storage_key(audio.audio_url) for audio in candidates}
+    if not keys:
+        return []
+    pair = tuple_(objects.c.bucket_id, objects.c.name)
+    existing = set(db.exec(
+        select(objects.c.bucket_id, objects.c.name).where(pair.in_(keys))
+    ).all())
+    return [audio for audio in candidates if storage_key(audio.audio_url) in existing]
 
 
 def signed_audio_url(audio_ref: str, expires_in: int = SIGNED_URL_SECONDS) -> str:
