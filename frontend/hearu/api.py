@@ -24,9 +24,10 @@ def _client_headers(client_ip: str = "") -> dict[str, str]:
         "X-HearU-Client-Signature": signature,
     }
 
-async def get_stats(client_ip: str = "") -> dict:
+async def get_stats(session_token: str, client_ip: str = "") -> dict:
     async with httpx.AsyncClient() as client:
-        response = await client.get(f"{API_URL}/stats", headers=_client_headers(client_ip))
+        headers = {**_client_headers(client_ip), "X-HearU-Listener": session_token}
+        response = await client.get(f"{API_URL}/stats", headers=headers)
         response.raise_for_status()
         return response.json()
     

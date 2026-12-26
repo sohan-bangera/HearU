@@ -10,7 +10,7 @@
 .room.listen {--signal:#b8c7b0}
 .sky {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
 .sky i,.sky b {position:absolute;background:#fff4df;border-radius:100%;box-shadow:0 0 7px #ffdaba}
-.sky i {width:2px;height:2px;animation:blink infinite alternate}
+.sky i {width:2px;height:2px;animation-name:twinkle;animation-iteration-count:infinite}
 .sky i:nth-child(odd){width:1px;height:1px}
 .sky b {width:115px;height:2px;opacity:0;background:linear-gradient(90deg,transparent,#fff4df);transform-origin:right}
 .sky:before {content:"";position:absolute;inset:12% -12% -10% 24%;
@@ -19,7 +19,7 @@
 .room header,.room section {width:min(100%,1180px);margin-inline:auto}
 .room header,.choices>div,.room section>div:not(.choices) {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .room header,.choices>div {justify-content:space-between;color:var(--soft);font-size:14px}
-.room header a {color:#f5f1eb;letter-spacing:.12em;font-weight:750;padding-block:12px}
+.room header a {color:#f5f1eb;font-size:24px;letter-spacing:-.04em;font-weight:750;padding-block:12px}
 .room section {margin-block:auto;padding-block:40px;display:grid;gap:24px;animation:rise .55s both}
 .room h1 {font:400 clamp(42px,6vw,82px)/1.04 Georgia,serif;letter-spacing:-.045em;text-wrap:balance}
 .room small {color:#d8c7a7;text-transform:uppercase;letter-spacing:.18em;font-size:11px}
@@ -65,8 +65,12 @@
 #wave {height:40px;gap:3px;flex-wrap:nowrap}
 #wave i {width:3px;border-radius:4px;height:var(--level,6px);background:var(--signal)}
 .active:not(.live) #wave i {animation:blink .6s infinite alternate}
-#player {width:min(100%,400px);color-scheme:dark}
-.record .studio:not(.ready) :is(#player,#review),#notice:empty {display:none}
+#player {display:none}
+#playback-progress {appearance:none;width:min(100%,400px);height:5px;border:none;border-radius:8px;overflow:hidden;background:#ffffff26;color:var(--signal)}
+#playback-progress::-webkit-progress-bar {background:transparent}
+#playback-progress::-webkit-progress-value {background:var(--signal);border-radius:8px}
+#playback-progress::-moz-progress-bar {background:var(--signal);border-radius:8px}
+.record .studio:not(.ready) :is(#playback-progress,#review),#notice:empty {display:none}
 @keyframes drift {to{background-position:90% 90%}}
 @keyframes blink {from{opacity:.24;transform:scaleY(.45)}to{opacity:1}}
 @keyframes floatGlow {to{transform:translate(-5%,5%)}}
@@ -81,3 +85,19 @@
 @media(prefers-reduced-motion:reduce){
   .room,.room *,.sky:before {animation:none!important;transition:none!important;transform:none!important}
 }
+.room header a span {color:#e9b5a1}
+@keyframes twinkle {
+  0%,100% {opacity:.18;transform:scale(.7)}
+  42% {opacity:.68}
+  55% {opacity:1;transform:scale(1.45)}
+  72% {opacity:.44}
+}
+.zodiac {position:absolute;width:clamp(100px,17vw,245px);overflow:visible;
+  color:#ffdfbf;animation:constellation 8s both}
+.zodiac polyline {fill:none;stroke:currentColor;stroke-width:.65;stroke-opacity:.55;
+  stroke-dasharray:1;animation:trace 3s ease-out both}
+.zodiac circle {fill:#fff4df;filter:drop-shadow(0 0 3px #ffcdae)}
+@keyframes trace {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes constellation {0%,100%{opacity:0}20%,68%{opacity:.9}}
+@media(max-width:700px){.zodiac{width:22vw;max-height:10vh}}
+@media(prefers-reduced-motion:reduce){.zodiac{display:none}}

@@ -34,11 +34,11 @@ def privacy_page():
         _content(
             "Privacy, in plain words.",
             [
-                ("No accounts", "HearU does not ask for a name, email, or profile to record or listen. A random session token is used to avoid repeating voices and to apply anonymous usage limits."),
-                ("Your voice", "When you submit a recording, it is first stored in a private audio bucket and checked by AssemblyAI for transcription and content safety. The transcript is not saved in the HearU database. A recording that is rejected or cannot be checked is not published."),
+                ("No accounts", "HearU does not ask for a name, email, or profile to record or listen. A random ID saved in this browser’s local storage is used to avoid repeating voices and to apply anonymous usage limits."),
+                ("Your voice", "AssemblyAI processes submitted audio for transcription and safety checks. HearU also checks the transcript for harmful language locally on the server. Only approved recordings are saved to Supabase. HearU does not store transcripts in its database."),
                 ("Listening", "Approved audio is served with a temporary signed link. Anyone who receives that link can play it until it expires. A voice may still identify its speaker, so do not share names, contact details, locations, or other identifying information."),
                 ("Service providers", "HearU uses Supabase for its database and audio storage, and AssemblyAI for moderation. Those providers process data under the settings and terms configured for the project."),
-                ("Retention and removal", "Approved recordings remain available until the project operator removes them. A session token and the IDs of voices heard are stored to support no-repeat listening. For removal requests, use the contact address shown here when configured."),
+                ("Retention and removal", "Approved recordings remain available until the project operator removes them. We store the browser ID and recording IDs when playback starts. Clearing site data or changing browsers resets your listening history on this device. For removal requests, use the contact address shown here when configured."),
                 ("Abuse prevention", "Rate-limit identifiers are keyed with a keyed hash and expire with their configured rate-limit windows. HearU does not intentionally store raw network addresses in its rate-limit store."),
                 ("Policy status", "This page describes the current beta implementation and is not legal advice. Review it for your jurisdiction and update it before inviting the public."),
             ],

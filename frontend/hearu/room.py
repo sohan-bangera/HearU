@@ -16,13 +16,13 @@ def shell(mode, content, mount):
               for n in range(90)],
             el.b(id="meteor"), class_name="sky", custom_attrs={"aria-hidden": "true"},
         ),
-        el.header(rx.link("HEARU", href="/"), el.span("anonymous by design" if mode == "home" else mode)),
+        el.header(rx.link("Hear", el.span("U"), href="/"), el.span("anonymous by design" if mode == "home" else mode)),
         content,
         class_name="room " + mode,
         on_mount=[
             rx.call_script("""(() => {
                 if (!window.hearuInstalled) {
-                    import('/room.js?v=2').catch(() => {
+                    import('/room.js?v=6').catch(() => {
                         const notice = document.getElementById('notice');
                         if (notice) notice.textContent = 'Audio controls failed to load. Reload this page.';
                     });
@@ -81,12 +81,17 @@ def studio(record):
         el.output("00:00", id="clock", custom_attrs={"aria-live": "off", "aria-label": "Elapsed time and duration"}),
         el.div(*[el.i() for _ in range(36)], id="wave", custom_attrs={"aria-hidden": "true"}),
         el.p(id="notice", role="status"),
-        el.audio(controls=True, id="player",
+        el.progress(id="playback-progress", value=0, max=1,
+                    custom_attrs={"aria-label": "Playback progress"}),
+        el.audio(hidden=True, id="player",
                  custom_attrs={"aria-label": "Recording preview" if record else "Anonymous voice playback"},
                  **({} if record else {"src": State.current_audio_url})),
         el.div(action("Record again", rx.call_script("window.hearuAgain()")),
                action("Share voice", State.handle_submit_click, True, id="share"), id="review")
-        if record else el.div(action("Skip", State.skip), action("Next voice", State.mark_and_next, True)),
+        if record else el.div(
+            el.button(id="heard", hidden=True, on_click=State.playback_started),
+            action(rx.cond(State.played_id == State.current_audio_id, "Next voice", "Skip"), State.skip, True, id="next-voice"),
+        ),
         action("Change category", State.reset_record if record else State.reset_listen),
         class_name="center studio",
     )

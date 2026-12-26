@@ -8,10 +8,11 @@ CATEGORIES = ["Confession", "Rant", "Story", "Advice", "Random"]
 class State(rx.State):
 
     # --- Session ---
-    session_token: str = ""
+    session_token: str = rx.LocalStorage("", name="hearu.listener", sync=True)
+    played_id: str = ""
 
     # --- Home Page ---
-    total_voices: int = 0
+    unheard_voices: int = 0
     count: str = "…"
     _skipped: dict[str, list[str]] = {}
 
@@ -35,12 +36,12 @@ class State(rx.State):
 
     async def load_stats(self):
         try:
-            data = await api.get_stats(self.router.session.client_ip)
+            data = await api.get_stats(self.session_token, self.router.session.client_ip)
         except httpx.HTTPError:
             self.count = "—"
             return
-        self.total_voices = data.get("total_voices", 0)
-        self.count = f"{self.total_voices:02d}"
+        self.unheard_voices = data.get("unheard_voices", 0)
+        self.count = f"{self.unheard_voices:02d}"
 
     def choose_record(self, category: str):
         self.selected_category = category
@@ -104,29 +105,28 @@ class State(rx.State):
         if data is None:
             self.listen_step = "empty"
         else:
+            self.played_id = ""
             self.current_audio_url = data["audio_url"]
             self.current_audio_id = data["audio_id"]
             self.current_audio_category = data["category"]
             self.listen_step = "listening"
 
-    async def mark_and_next(self):
-        if self.listen_step != "listening":
+    async def playback_started(self):
+        audio_id = self.current_audio_id
+        if self.listen_step != "listening" or not audio_id or self.played_id == audio_id:
             return
-        self.listen_step = "loading"
-        yield
         try:
-            await api.mark_heard(
-                self.current_audio_id, self.session_token, self.router.session.client_ip
-            )
+            await api.mark_heard(audio_id, self.session_token, self.router.session.client_ip)
         except httpx.HTTPError:
             self.listen_step = "error"
             return
-        await self.fetch_random_audio()
+        self.played_id = audio_id
 
     async def skip(self):
         if self.listen_step != "listening":
             return
-        self._skipped.setdefault(self.listen_category, []).append(self.current_audio_id)
+        if self.played_id != self.current_audio_id:
+            self._skipped.setdefault(self.listen_category, []).append(self.current_audio_id)
         self.listen_step = "loading"
         yield
         await self.fetch_random_audio()
@@ -139,6 +139,7 @@ class State(rx.State):
         self.audio_data = ""
 
     def reset_listen(self):
+        self._skipped = {}
         self.listen_step = "category"
         self.listen_category = ""
         self.current_audio_url = ""
