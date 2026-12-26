@@ -1,0 +1,19 @@
+.env*
+**/.env*
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/*.log
+**/*.zip
+**/*.webm
+**/*.wav
+**/*.mp4
+**/node_modules/
+.vscode/
+frontend/.web/
+frontend/.states/
+frontend/reflex.lock/
+SESSION_HANDOFF.md
+hearu-redesign-preview.html
+
+unused files/
