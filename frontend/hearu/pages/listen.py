@@ -11,7 +11,7 @@ def listen_page():
         ("category", choices(False)),
         ("listening", studio(False)),
         ("loading", status("Finding a voice…")),
-        ("empty", status("You have heard every voice in this corner.",
-                         el.p("Come back when the room has changed."), links)),
+        ("empty", status("No more voices in this round.",
+                         el.p("Pick a category again to revisit skipped voices."), links)),
         status("We couldn’t reach the room.", links),
     ), State.reset_listen)
