@@ -9,10 +9,10 @@ from app.audio_validation import (
     MAX_AUDIO_BYTES, AudioInspectorUnavailable, InvalidAudio, inspect_audio,
 )
 from app.database import get_session
-from app.models import Audio, HeardAudio, MarkHeardRequest
+from app.models import Audio, HeardAudio, MarkHeardRequest, unheard_audio
 from app.moderation import ModerationUnavailable, check_audio
 from app.rate_limit import enforce_limit
-from app.storage import delete_audio, signed_audio_url, upload_audio
+from app.storage import available_audio, delete_audio, signed_audio_url, upload_audio
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -71,69 +71,33 @@ async def upload_audio_route(
     finally:
         await audio.close()
 
-    filename = f"{uuid.uuid4()}.{validated.extension}"
-    audio_ref = ""
-    new_audio = Audio(
-        category=category,
-        audio_url=filename,
-        duration=validated.duration,
-        is_approved=False,
-    )
     try:
-        failure_stage = "storage upload"
-        audio_ref = upload_audio(audio_bytes, filename, validated.content_type)
-        failure_stage = "database insert"
-        db.add(new_audio)
-        db.commit()
-        db.refresh(new_audio)
-        failure_stage = "signed URL creation"
-        moderation_url = signed_audio_url(audio_ref)
-        failure_stage = "moderation check"
-        is_appropriate = await check_audio(moderation_url)
+        approved = await check_audio(audio_bytes)
     except ModerationUnavailable as exc:
-        logger.warning("Audio submission failed during moderation: %s", type(exc).__name__)
-        await best_effort_delete(audio_ref)
-        db.delete(new_audio)
-        db.commit()
         raise HTTPException(
             status_code=503, detail="Unable to check this recording. Please try again later."
         ) from exc
-    except HTTPException:
-        logger.warning("Audio submission rejected during %s", failure_stage)
-        if audio_ref:
-            await best_effort_delete(audio_ref)
-        raise
+    if not approved:
+        return {"status": "flagged", "message": "This recording could not be shared."}
+
+    filename = f"{uuid.uuid4()}.{validated.extension}"
+    audio_ref = ""
+    try:
+        audio_ref = upload_audio(audio_bytes, filename, validated.content_type)
+        db.add(Audio(
+            category=category, audio_url=audio_ref, duration=validated.duration,
+            is_approved=True,
+        ))
+        db.commit()
     except Exception as exc:
-        # Log the failing stage and exception type, but not provider messages that
-        # could contain signed URLs or other credentials.
-        logger.error(
-            "Audio submission failed during %s: %s",
-            failure_stage,
-            type(exc).__name__,
-        )
+        logger.error("Saving approved recording failed: %s", type(exc).__name__)
+        db.rollback()
         if audio_ref:
             await best_effort_delete(audio_ref)
-        # A failure can happen after the first commit (for example while creating
-        # the signed moderation URL). Remove the pending row as well as the file.
-        db.rollback()
-        if new_audio.id and db.get(Audio, new_audio.id):
-            db.delete(new_audio)
-            db.commit()
         raise HTTPException(
             status_code=503, detail="Upload could not be completed. Please try again later."
         ) from exc
-
-    if is_appropriate:
-        new_audio.is_approved = True
-        db.add(new_audio)
-        db.commit()
-        return {"status": "approved", "message": "Your voice has been heard!"}
-
-    new_audio.is_flagged = True
-    db.add(new_audio)
-    db.commit()
-    await best_effort_delete(audio_ref)
-    return {"status": "flagged", "message": "This recording could not be shared."}
+    return {"status": "approved", "message": "Your voice has been heard!"}
 
 
 @router.get("/random")
@@ -149,15 +113,10 @@ async def get_random_audio(
     )
     if category not in CATEGORIES:
         raise HTTPException(status_code=422, detail="Choose a valid category.")
-    heard_ids = db.exec(
-        select(HeardAudio.audio_id).where(HeardAudio.session_token == session_token)
-    ).all()
-    query = select(Audio).where(
-        Audio.category == category,
-        Audio.is_approved == True,
-        Audio.id.notin_([*heard_ids, *exclude]),
-    )
-    audios = db.exec(query).all()
+    query = unheard_audio(session_token).where(Audio.category == category)
+    if exclude:
+        query = query.where(Audio.id.notin_(exclude))
+    audios = available_audio(db, list(db.exec(query).all()))
     if not audios:
         raise HTTPException(status_code=404, detail="No more audio available")
 
@@ -182,6 +141,12 @@ async def mark_heard(
     )
     if not db.get(Audio, payload.audio_id):
         raise HTTPException(status_code=404, detail="Voice not found.")
+    existing = db.exec(select(HeardAudio.id).where(
+        HeardAudio.session_token == payload.session_token,
+        HeardAudio.audio_id == payload.audio_id,
+    )).first()
+    if existing is not None:
+        return {"success": True}
     db.add(HeardAudio(session_token=payload.session_token, audio_id=payload.audio_id))
     db.commit()
     return {"success": True}

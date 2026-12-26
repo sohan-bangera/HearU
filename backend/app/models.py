@@ -1,4 +1,4 @@
-from sqlmodel import SQLModel, Field
+from sqlmodel import SQLModel, Field, select
 from pydantic import Field as PydanticField
 from typing import Optional
 from datetime import datetime, timezone
@@ -22,3 +22,8 @@ class HeardAudio(SQLModel, table=True):
 class MarkHeardRequest(SQLModel):
     audio_id: str = PydanticField(min_length=1, max_length=64)
     session_token: str = PydanticField(min_length=20, max_length=128)
+
+
+def unheard_audio(session_token: str):
+    heard = select(HeardAudio.audio_id).where(HeardAudio.session_token == session_token)
+    return select(Audio).where(Audio.is_approved == True, Audio.id.notin_(heard))
