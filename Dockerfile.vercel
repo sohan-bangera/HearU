@@ -1,0 +1,30 @@
+FROM caddy:2 AS proxy
+FROM python:3.12-slim AS web
+RUN apt-get update && apt-get install -y --no-install-recommends curl unzip nodejs npm
+WORKDIR /web
+COPY frontend/requirements.txt .
+RUN python -m venv /opt/web
+ENV PATH="/opt/web/bin:${PATH}"
+RUN pip install --no-cache-dir -r requirements.txt uvicorn==0.49.0 websockets==15.0.1
+COPY frontend/hearu ./hearu
+COPY frontend/assets ./assets
+COPY frontend/rxconfig.py .
+RUN reflex export --frontend-only --no-zip
+
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 ENVIRONMENT=production \
+    API_URL=http://127.0.0.1:8000 HOME=/tmp XDG_CONFIG_HOME=/tmp/config XDG_DATA_HOME=/tmp/data
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=proxy /usr/bin/caddy /usr/bin/caddy
+COPY backend/requirements.txt /api/requirements.txt
+RUN pip install --no-cache-dir -r /api/requirements.txt
+COPY backend/app /api/app
+COPY --from=web /opt/web /opt/web
+COPY --from=web /web/.web/build/client /public
+COPY --from=web /web/hearu /web/hearu
+COPY --from=web /web/assets /web/assets
+COPY --from=web /web/rxconfig.py /web/
+COPY deploy/vercel/ /deploy/
+EXPOSE 80
+CMD ["bash", "/deploy/start.sh"]

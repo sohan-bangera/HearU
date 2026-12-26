@@ -8,3 +8,5 @@ frontend/.web
 frontend/reflex.lock
 *.zip
 backend/test_audio.webm
+
+unused files/

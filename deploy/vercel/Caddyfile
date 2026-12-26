@@ -1,0 +1,15 @@
+{
+    admin off
+    auto_https off
+}
+:80 {
+    @state path /_event* /_upload* /_health* /_reflex/* /ping* /_all_routes*
+    handle @state {
+        reverse_proxy 127.0.0.1:8001
+    }
+    handle {
+        root * /public
+        try_files {path} {path}/index.html /index.html
+        file_server
+    }
+}
